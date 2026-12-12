@@ -1,18 +1,31 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
+use std::marker::PhantomData;
+
+pub struct JobQueue<T> {
+    _marker: PhantomData<T>,
 }
 
-pub fn example() -> u32 {
-    42
-}
+impl<T> JobQueue<T> {
+    pub fn new(_capacity: usize) -> Self {
+        todo!()
+    }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    pub fn enqueue(&mut self, _job: T) -> Result<(), T> {
+        todo!()
+    }
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+    pub fn dequeue(&mut self) -> Option<T> {
+        todo!()
+    }
+
+    pub fn len(&self) -> usize {
+        todo!()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        todo!()
+    }
+
+    pub fn capacity(&self) -> usize {
+        todo!()
     }
 }
