@@ -1,31 +1,142 @@
-The following document specifies a behavioral contract for a generic `JobQueue<T>` in Rust.
+# JobQueue Behavioral Specification
 
-When encountering "PRE" or "POST" labels, assume that they specify conditions that must hold, respectively, before and after performing the operation above as specified in the public interface.
+## Public Interface
 
-# Public Interface 
+`JobQueue<T>` is a generic, bounded, first-in-first-out (FIFO) queue.
 
+```rust
 pub fn new(capacity: usize) -> Self;
-- PRE: Caller has the implementation of `JobQueue<T>`, for a specific type `Q`, in scope, such that `<Q as JobQueue>::<T>::new` may be used in a call expression. 
-- POST: `<Q as JobQueue>::<T>::new()` returns a value of type `Q`, transferring ownership of that value to a binding defined in caller scope.
-
 pub fn enqueue(&mut self, job: T) -> Result<(), T>;
-- PRE: Caller may access a binding of type `Q: JobQueue<T>` and methods defined on it. The queue instance contains internal state corresponding to a queue of type `T` jobs. Type `T` is in scope such that an instance of it may be provided as an argument to `enqueue`.
-- POST: If the queue is not at capacity, a job of the type `T` is enqueued in the `Q` variable's internal state, and `Ok(())` is returned. Otherwise, return `Err(T)`. Jobs must appear in this queue with respect to the order their corresponding `enqueue` was called. Internal state should also increment an integer length counter if `enqueue` was called and returned `Ok(())`.
-
 pub fn dequeue(&mut self) -> Option<T>;
-- PRE: Similar to enqueue: the queue and job type must exist and be accessible to the caller.
-- POST: If the queue is nonempty, the first queued job that has yet to be dequeued is removed from the queue, and an `Option::Some` is returned with the job value as the variant field. If the queue is empty, return `Option::None`. Decrement the internal state's length counter if `dequeue` was called and returned `Some(T)`.
-
 pub fn len(&self) -> usize;
-- PRE: The queue and job type must be in the caller's scope. Internal state must contain a length counter as outlined in `enqueue` and `dequeue`. 
-- POST: Return the value of the integer length.
-
 pub fn is_empty(&self) -> bool;
-- PRE: Internal state must contain the length counter.
-- POST: Return true if the length counter compares equal to `0`. Return false otherwise.
-
 pub fn capacity(&self) -> usize;
-- PRE: Internal state must have an integer field that binds to the `new` argument `capacity`.
-- POST: The capacity field is returned to the caller.
+```
 
+No additional trait bounds on `T` are required.
 
+## Abstract State Model
+
+The abstract state of a queue is $S = (J, C)$, where:
+
+- $J \in T^*$ is a finite ordered sequence of jobs, ordered from oldest to newest.
+- $C \in \mathbb{N}_0$ is the logical capacity of the queue.
+
+Notation:
+
+- $J'$ and $C'$ denote the corresponding state components following an operation.
+- $\epsilon$ denotes the empty sequence.
+- $|J|$ denotes the length of $J$.
+- $\cdot$ denotes sequence concatenation.
+- $[x]$ denotes a singleton sequence containing job $x$.
+
+The abstract state model does not prescribe an internal representation.
+
+## Global Invariants
+
+The following properties must hold for every valid queue state:
+
+$$0 \leq |J| \leq C$$
+
+$$\operatorname{len}() = |J|$$
+
+$$\operatorname{is\_empty}() \iff |J| = 0$$
+
+$$\operatorname{capacity}() = C$$
+
+All operations following construction preserve capacity:
+
+$$C' = C$$
+
+## Operation Contracts
+
+### `new(capacity)`
+
+**PRE:** True.
+
+**POST:**
+
+- Returns a newly constructed queue.
+- $J' = \epsilon$
+- $C' = \text{capacity}$
+
+Construction with capacity zero is valid.
+
+### `enqueue(job)`
+
+**PRE:** The global invariants hold.
+
+**POST:**
+
+If $|J| < C$:
+
+- $J' = J \cdot [\text{job}]$
+- Returns `Ok(())`.
+
+If $|J| = C$:
+
+- $J' = J$
+- Returns `Err(job)`, containing the original supplied job.
+
+In both cases, $C' = C$.
+
+### `dequeue()`
+
+**PRE:** The global invariants hold.
+
+**POST:**
+
+If $J = [x] \cdot R$ for some job $x$ and remaining sequence $R$:
+
+- $J' = R$
+- Returns `Some(x)`, containing the removed job.
+
+If $J = \epsilon$:
+
+- $J' = J$
+- Returns `None`.
+
+In both cases, $C' = C$.
+
+### `len()`
+
+**PRE:** The global invariants hold.
+
+**POST:**
+
+- Returns $|J|$.
+- $S' = S$
+
+### `is_empty()`
+
+**PRE:** The global invariants hold.
+
+**POST:**
+
+- Returns `true` if and only if $|J| = 0$.
+- $S' = S$
+
+### `capacity()`
+
+**PRE:** The global invariants hold.
+
+**POST:**
+
+- Returns $C$.
+- $S' = S$
+
+## Ownership Semantics
+
+- Successful enqueue transfers ownership of the supplied job into the queue.
+- Rejected enqueue returns ownership of the original supplied job to the caller.
+- Successful dequeue transfers ownership of the removed job to the caller.
+
+Operations must preserve the supplied job values without requiring cloning or copying.
+
+## Implementation Freedom
+
+The concrete representation of the queue is unspecified.
+
+Logical capacity is independent of the allocation capacity of any underlying storage mechanism.
+
+No particular allocation strategy, internal length counter, or algorithm is prescribed by this specification.

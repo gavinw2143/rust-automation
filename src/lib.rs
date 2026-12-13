@@ -1,31 +1,39 @@
-use std::marker::PhantomData;
+use std::collections::VecDeque;
 
 pub struct JobQueue<T> {
-    _marker: PhantomData<T>,
+    jobs: VecDeque<T>,
+    capacity: usize,
 }
 
 impl<T> JobQueue<T> {
-    pub fn new(_capacity: usize) -> Self {
-        todo!()
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            jobs: VecDeque::new(),
+            capacity,
+        }
     }
 
-    pub fn enqueue(&mut self, _job: T) -> Result<(), T> {
-        todo!()
+    pub fn enqueue(&mut self, job: T) -> Result<(), T> {
+        if self.jobs.len() == self.capacity {
+            return Err(job);
+        }
+        self.jobs.push_back(job);
+        Ok(())
     }
 
     pub fn dequeue(&mut self) -> Option<T> {
-        todo!()
+        self.jobs.pop_front()
     }
 
     pub fn len(&self) -> usize {
-        todo!()
+        self.jobs.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        todo!()
+        self.jobs.is_empty()
     }
 
     pub fn capacity(&self) -> usize {
-        todo!()
+        self.capacity
     }
 }
